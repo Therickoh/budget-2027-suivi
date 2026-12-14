@@ -1,0 +1,109 @@
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Barres de défilement fluides pour la vue tableau */
+.table-container::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+.table-container::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 6px;
+}
+.table-container::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 6px;
+}
+.table-container::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Colonne libellés figée à gauche */
+.sticky-col-label {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.15);
+}
+
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.sticky-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  box-shadow: 3px 0 8px -2px rgba(0, 0, 0, 0.25);
+}
+
+/* Style des inputs numériques dans les cellules */
+.cell-input {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  text-align: center;
+  width: 100%;
+  padding: 4px 2px;
+  font-family: 'Poppins', sans-serif;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.15s ease;
+}
+.cell-input:hover {
+  border-color: rgba(59, 130, 246, 0.5);
+  background-color: rgba(255, 255, 255, 0.15);
+}
+.cell-input:focus {
+  outline: none;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+  font-weight: 600;
+}
+
+/* Supprimer les flèches par défaut des inputs number */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Style des libellés modifiables */
+.label-input {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  text-align: center;
+  width: calc(100% - 18px);
+  padding: 2px 4px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: inherit;
+  transition: all 0.15s ease;
+}
+.label-input:hover {
+  border-color: rgba(59, 130, 246, 0.45);
+  background-color: rgba(255, 255, 255, 0.15);
+}
+.label-input:focus {
+  outline: none;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+  font-weight: 600;
+}

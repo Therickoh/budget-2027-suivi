@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget 2027 — Suivi Budgétaire Interactif</title>
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <!-- Police Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+          },
+          colors: {
+            excelHeader: '#1b365d',
+            excelNavy: '#0f2942',
+            excelDarkGreen: '#1a3c28',
+            excelTotalGreen: '#a9d08e',
+            excelRestantGreen: '#2e8b57',
+            excelRed: '#9c0006',
+            excelEpargneGreen: '#548235',
+            excelCumulGreen: '#92d050',
+            excelCreditGray: '#d9d9d9',
+            excelCreditPeach: '#f4cccc',
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen flex flex-col bg-slate-900">
+
+  <!-- ÉCRAN DE CONNEXION GITHUB (AUTH GATE) -->
+  <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 font-bold text-xl">
+          27
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Budget 2027 — Accès Privé</h1>
+          <p class="text-xs text-slate-500">Authentifiez-vous avec votre compte GitHub</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+        Vos données budgétaires sont stockées dans votre dépôt GitHub <strong>privé</strong>. Entrez votre <em>Personal Access Token</em> pour déverrouiller et synchroniser vos indicateurs.
+      </p>
+
+      <form onsubmit="loginWithGitHub(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Dépôt privé des données</label>
+          <input type="text" id="authRepo" value="Therickoh/budget-2027-data" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Access Token GitHub</label>
+          <input type="password" id="authToken" placeholder="github_pat_... ou ghp_..." required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div id="authError" class="hidden text-xs rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200"></div>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer">
+          Se connecter et déverrouiller
+        </button>
+      </form>
+
+      <p class="text-[11px] text-slate-400 mt-4 text-center">
+        Votre token reste uniquement enregistré dans le navigateur de cet appareil.
+      </p>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE (CACHÉE TANT QUE NON AUTHENTIFIÉ) -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col bg-[#f1f5f9]">
+
+  <!-- Barre supérieure de navigation et outils -->
+  <header class="bg-slate-900 text-white shadow-md px-3 py-3 sm:px-6">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Titre et statut sauvegarde -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 font-bold text-lg">
+            27
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight flex items-center gap-2">
+              Budget 2027
+              <span id="saveBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                ✓ Sauvegardé
+              </span>
+            </h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Cliquez sur un montant ou un libellé pour modifier • Recalcul en cascade</p>
+          </div>
+        </div>
+
+        <!-- Commutateur de vue rapide sur mobile -->
+        <div class="flex lg:hidden bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button id="btnViewMobileCard" onclick="setViewMode('card')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg transition">
+            1 Mois
+          </button>
+          <button id="btnViewMobileTable" onclick="setViewMode('table')" class="px-2.5 py-1.5 text-xs font-medium rounded-lg transition">
+            Tableau
+          </button>
+        </div>
+      </div>
+
+      <!-- Contrôles et actions -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <!-- Commutateur de vue Desktop -->
+        <div class="hidden lg:flex bg-slate-800 p-1 rounded-xl border border-slate-700 mr-1">
+          <button id="btnViewDesktopTable" onclick="setViewMode('table')" class="px-3 py-1.5 font-medium rounded-lg transition">
+            Vue Tableau Complet
+          </button>
+          <button id="btnViewDesktopCard" onclick="setViewMode('card')" class="px-3 py-1.5 font-medium rounded-lg transition">
+            Vue Focus Mensuelle
+          </button>
+        </div>
+
+        <!-- Option report reliquat décembre initial -->
+        <label class="flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-xl cursor-pointer select-none" title="Si activé, ajoute le reliquat initial de décembre (1 721,16) au mois de janvier">
+          <input type="checkbox" id="chkCarryOverDec" onchange="toggleCarryOverDec(this.checked)" class="rounded text-emerald-500 focus:ring-0">
+          <span class="text-slate-200">Reporter reliquat Déc. init</span>
+        </label>
+
+        <!-- Bouton ajouter une ligne -->
+        <button onclick="openAddRowModal()" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-3 py-1.5 rounded-xl transition shadow-sm">
+          <span>+ Ligne</span>
+        </button>
+
+        <!-- Sync GitHub & Sauvegarde JSON -->
+        <button onclick="openSyncModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-medium px-3 py-1.5 rounded-xl transition shadow-sm">
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span>
+          <span>Sync &amp; Données</span>
+        </button>
+
+        <!-- Export CSV -->
+        <button onclick="exportToCSV()" class="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 py-1.5 rounded-xl transition shadow-sm">
+          <span>Exporter CSV</span>
+        </button>
+
+        <!-- Réinitialiser -->
+        <button onclick="openResetModal()" class="flex items-center gap-1 bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white font-medium px-3 py-1.5 rounded-xl transition">
+          <span>Réinitialiser</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bandeau d'aide rapide (Propagation aux mois suivants) -->
+  <div id="propagateBanner" class="hidden bg-blue-600 text-white px-4 py-2 text-xs sm:text-sm shadow-md transition-all">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="bg-white/20 px-2 py-0.5 rounded-md font-semibold">Astuce</span>
+        <span id="propagateText">Vous avez modifié une valeur. Voulez-vous l'appliquer à tous les mois suivants ?</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="applyLastEditToFollowing()" class="bg-white text-blue-700 hover:bg-blue-50 font-semibold px-3 py-1 rounded-lg shadow-sm transition">
+          Appliquer aux mois suivants →
+        </button>
+        <button onclick="dismissPropagateBanner()" class="text-blue-200 hover:text-white px-2 py-1">
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-2 sm:p-4 flex flex-col">
+
+    <!-- VUE 1 : TABLEAU COMPLET STYLE EXCEL -->
+    <div id="tableViewContainer" class="flex-1 flex flex-col bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+      <!-- Légende rapide -->
+      <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1">
+            <span class="w-3 h-3 rounded-sm bg-white border border-slate-400 inline-block"></span>
+            Cellule &amp; libellé modifiables
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-3 h-3 rounded-sm bg-[#0f2942] inline-block"></span>
+            Reliquats calculés en cascade
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-3 h-3 rounded-sm bg-[#2e8b57] inline-block"></span>
+            Soldes &amp; Épargne
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-3 h-3 rounded-sm bg-[#9c0006] inline-block"></span>
+            Imprévus
+          </span>
+        </div>
+        <div class="text-slate-500 italic">
+          Faites défiler horizontalement → (la colonne « Budget 2027 » reste fixe)
+        </div>
+      </div>
+
+      <!-- Conteneur scrollable du tableau -->
+      <div class="table-container overflow-auto flex-1 max-h-[calc(100vh-175px)]">
+        <table id="budgetTable" class="w-full border-collapse text-xs sm:text-[13px] select-none">
+          <!-- Généré dynamiquement par JS -->
+        </table>
+      </div>
+    </div>
+
+    <!-- VUE 2 : FOCUS MENSUEL (IDÉAL MOBILE) -->
+    <div id="cardViewContainer" class="hidden flex-col gap-4 max-w-2xl mx-auto w-full pb-8">
+      <!-- Sélecteur de mois -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex items-center justify-between gap-2 sticky top-2 z-20">
+        <button onclick="changeSelectedMonth(-1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-700 active:scale-95 transition">
+          ‹
+        </button>
+        <div class="flex-1 text-center">
+          <label for="mobileMonthSelect" class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Période sélectionnée</label>
+          <select id="mobileMonthSelect" onchange="selectMonth(parseInt(this.value))" class="w-full text-center font-bold text-base text-slate-900 bg-transparent focus:outline-none cursor-pointer">
+            <!-- Options générées par JS -->
+          </select>
+        </div>
+        <button onclick="changeSelectedMonth(1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-700 active:scale-95 transition">
+          ›
+        </button>
+      </div>
+
+      <!-- Cartes récapitulatives clés du mois sélectionné -->
+      <div id="mobileSummaryCards" class="grid grid-cols-2 gap-2.5">
+        <!-- Générées par JS -->
+      </div>
+
+      <!-- Formulaire détaillé par sections pour le mois sélectionné -->
+      <div id="mobileSectionsContainer" class="flex flex-col gap-4">
+        <!-- Généré par JS -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL : AJOUTER UNE LIGNE -->
+  <div id="addRowModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200">
+      <h2 class="text-lg font-bold text-slate-900 mb-1">Ajouter une ligne budgétaire</h2>
+      <p class="text-xs text-slate-500 mb-4">Cette ligne sera ajoutée à tous les mois et incluse automatiquement dans les totaux.</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Section</label>
+          <select id="newRowSection" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+            <option value="depenses">Dépenses (déduite du Restant)</option>
+            <option value="revenus">Revenus (ajoutée au Total Revenus)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Libellé de la ligne</label>
+          <input type="text" id="newRowLabel" placeholder="Ex: Assurance auto, Prime trimestrielle..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Montant mensuel par défaut (DH)</label>
+          <input type="number" step="0.01" id="newRowDefaultVal" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeAddRowModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Annuler</button>
+        <button onclick="confirmAddRow()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">Ajouter la ligne</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL : SYNC GITHUB & SAUVEGARDE JSON -->
+  <div id="syncModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Synchronisation &amp; Sauvegarde</h2>
+          <p class="text-xs text-slate-500">Dernière modification locale : <span id="syncLastModified" class="font-medium text-slate-700">—</span></p>
+        </div>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-slate-700 font-bold px-2 py-1">✕</button>
+      </div>
+
+      <!-- Section 1 : GitHub Cloud Sync -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Synchronisation GitHub (Multi-appareils)</h3>
+        <p class="text-[11px] text-slate-500 mb-3">
+          Mémorise automatiquement vos indicateurs dans <code class="bg-slate-200 px-1 rounded">data/budget-data.json</code> sur votre dépôt GitHub. Le token reste uniquement dans votre navigateur.
+        </p>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Dépôt GitHub (utilisateur/dépôt)</label>
+            <input type="text" id="ghRepo" placeholder="Ex: Riad1090/budget-2027" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 bg-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Branche</label>
+              <input type="text" id="ghBranch" value="main" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Fichier de données</label>
+              <input type="text" id="ghPath" value="data/budget-data.json" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 bg-white">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Personal Access Token (scope: repo / contents)</label>
+            <input type="password" id="ghToken" placeholder="ghp_... ou github_pat_..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 bg-white">
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+            <input type="checkbox" id="ghAutoSync" class="rounded text-emerald-600 focus:ring-0">
+            <span>Synchroniser automatiquement à chaque modification</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button onclick="saveGhConfigFromModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-800 transition">
+            Enregistrer config
+          </button>
+          <button onclick="pushToGitHub(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            ↑ Envoyer vers GitHub
+          </button>
+          <button onclick="pullFromGitHub(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            ↓ Charger depuis GitHub
+          </button>
+        </div>
+        <div id="syncFeedback" class="hidden"></div>
+      </div>
+
+      <!-- Section 2 : Sauvegarde locale JSON -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Sauvegarde / Restauration Fichier JSON</h3>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportToJSON()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition">
+            Télécharger .json
+          </button>
+          <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer transition">
+            Importer .json
+            <input type="file" accept=".json,application/json" onchange="importFromJSON(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between">
+        <button onclick="logoutGitHub()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+          Déconnexion (verrouiller)
+        </button>
+        <button onclick="closeSyncModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL : RÉINITIALISATION -->
+  <div id="resetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200">
+      <h2 class="text-lg font-bold text-slate-900 mb-1">Réinitialiser le budget ?</h2>
+      <p class="text-xs text-slate-600 mb-4">Toutes vos modifications seront effacées et remplacées par les chiffres exacts de votre feuille Excel d'origine.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Annuler</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm">Oui, réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /#appShell -->
+
+  <script src="app.js"></script>
+</body>
+</html>

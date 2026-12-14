@@ -1,0 +1,17 @@
+{
+  "name": "Budget 2027 — Suivi Budgétaire",
+  "short_name": "Budget 2027",
+  "description": "Suivi budgétaire interactif 2027 avec recalcul en cascade et synchronisation GitHub.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
