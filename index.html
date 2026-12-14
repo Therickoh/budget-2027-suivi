@@ -62,12 +62,22 @@
 
       <form onsubmit="loginWithGitHub(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Dépôt privé des données</label>
-          <input type="text" id="authRepo" value="Therickoh/budget-2027-data" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Identifiant</label>
+          <input type="text" id="authUser" autocomplete="username" placeholder="Votre identifiant" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Access Token GitHub</label>
-          <input type="password" id="authToken" placeholder="github_pat_... ou ghp_..." required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe</label>
+          <input type="password" id="authPass" autocomplete="current-password" placeholder="••••••••" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+        </div>
+        <div id="authTokenGroup" class="space-y-3 pt-1 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dépôt privé des données</label>
+            <input type="text" id="authRepo" value="Therickoh/budget-2027-data" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Access Token GitHub (1re fois sur cet appareil)</label>
+            <input type="password" id="authToken" placeholder="github_pat_... ou ghp_..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+          </div>
         </div>
 
         <div id="authError" class="hidden text-xs rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200"></div>

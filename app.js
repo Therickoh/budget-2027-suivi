@@ -1183,8 +1183,19 @@ async function pullFromGitHub(silent = false) {
 }
 
 // =========================================================================
-// AUTHENTIFICATION GITHUB (VERROUILLAGE DES DONNÉES PRIVÉES)
+// AUTHENTIFICATION DOUBLE : IDENTIFIANT/MDP (SHA-256) + TOKEN GITHUB PRIVÉ
 // =========================================================================
+const AUTH_CRED_HASH = 'adf5c309de175dd1a1564dbab291dca135968709b55fa6a4c2a933bdaf88e980';
+const SESSION_UNLOCK_KEY = 'budget_2027_session_unlocked';
+
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 function showAppUnlocked() {
   document.getElementById('authGate').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
@@ -1195,30 +1206,58 @@ function showAuthGate() {
   const cfg = getGhConfig();
   const repoInput = document.getElementById('authRepo');
   if (repoInput) repoInput.value = cfg.repo || 'Therickoh/budget-2027-data';
+
+  const hasSavedToken = !!(cfg.token && cfg.repo);
+  const tokenGroup = document.getElementById('authTokenGroup');
+  const tokenInput = document.getElementById('authToken');
+  if (tokenGroup && tokenInput) {
+    if (hasSavedToken) {
+      tokenGroup.classList.add('hidden');
+      tokenInput.required = false;
+    } else {
+      tokenGroup.classList.remove('hidden');
+      tokenInput.required = true;
+    }
+  }
+
   document.getElementById('authGate').classList.remove('hidden');
   document.getElementById('appShell').classList.add('hidden');
 }
 
 async function loginWithGitHub(event) {
   event.preventDefault();
+  const user = document.getElementById('authUser').value.trim();
+  const pass = document.getElementById('authPass').value;
   const repo = document.getElementById('authRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
-  const token = document.getElementById('authToken').value.trim();
+  const typedToken = document.getElementById('authToken').value.trim();
+  const cfg = getGhConfig();
+  const token = typedToken || cfg.token;
+
   const errEl = document.getElementById('authError');
   const btn = document.getElementById('authSubmitBtn');
 
   errEl.classList.add('hidden');
+
+  const inputHash = await sha256Hex(`${user}:${pass}`);
+  if (inputHash !== AUTH_CRED_HASH) {
+    errEl.textContent = 'Identifiant ou mot de passe incorrect.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
   if (!repo || !token) {
-    errEl.textContent = 'Veuillez renseigner le dépôt privé et votre Token GitHub.';
+    document.getElementById('authTokenGroup')?.classList.remove('hidden');
+    errEl.textContent = 'Première connexion sur cet appareil : veuillez entrer votre Token GitHub.';
     errEl.classList.remove('hidden');
     return;
   }
 
   btn.disabled = true;
-  btn.textContent = 'Vérification...';
+  btn.textContent = 'Connexion...';
 
   try {
-    const branch = 'main';
-    const path = 'budget-data.json';
+    const branch = cfg.branch || 'main';
+    const path = cfg.path || 'budget-data.json';
     const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`;
     const res = await fetch(apiUrl, {
       headers: {
@@ -1242,9 +1281,11 @@ async function loginWithGitHub(event) {
     const remoteState = JSON.parse(base64ToUtf8(data.content));
 
     saveGhConfigToStorage({ repo, branch, path, token, autoSync: true });
+    sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
     state = { ...getDefaultState(), ...remoteState };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
+    document.getElementById('authPass').value = '';
     document.getElementById('authToken').value = '';
     showAppUnlocked();
     renderAll();
@@ -1258,17 +1299,15 @@ async function loginWithGitHub(event) {
 }
 
 function logoutGitHub() {
-  const cfg = getGhConfig();
-  saveGhConfigToStorage({ ...cfg, token: '' });
-  localStorage.removeItem(STORAGE_KEY);
-  state = getDefaultState();
+  sessionStorage.removeItem(SESSION_UNLOCK_KEY);
   closeSyncModal();
   showAuthGate();
 }
 
 async function initAuthAndData() {
   const cfg = getGhConfig();
-  if (!cfg.token || !cfg.repo) {
+  const isSessionUnlocked = sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1';
+  if (!isSessionUnlocked || !cfg.token || !cfg.repo) {
     showAuthGate();
     return;
   }
